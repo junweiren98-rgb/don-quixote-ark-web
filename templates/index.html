@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>你好！ Don Quixote</title>
+  <style>
+    :root{--bg:#0f172a;--panel:#111827;--muted:#6b7280;--text:#e5e7eb;--accent:#3b82f6;--bubble:#1f2937;--border:#1f2937}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+    .layout{display:flex;min-height:100vh}
+    .sidebar{width:240px;background:#0b1220;border-right:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:12px}
+    .brand{font-weight:600;font-size:18px;color:#a7c0ff}
+    .nav a{display:block;padding:10px 12px;color:var(--text);text-decoration:none;border-radius:8px}
+    .nav a.active{background:#12223d}
+    .main{flex:1;display:flex;flex-direction:column}
+    .header{padding:16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .title{font-size:20px;font-weight:700}
+    .chips{display:flex;gap:8px}
+    .chip{padding:6px 10px;background:#0b1220;border:1px solid var(--border);border-radius:999px;color:#c7d2fe}
+    .chat{flex:1;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:12px}
+    .bubble{max-width:70%;padding:12px 14px;border-radius:14px;line-height:1.6;white-space:pre-wrap}
+    .bubble.user{align-self:flex-end;background:#18335d;color:#dbeafe}
+    .bubble.assistant{align-self:flex-start;background:var(--bubble)}
+    .bubble.error{background:#3a1f1f;color:#fecaca;border:1px solid #7f1d1d}
+    .composer{display:flex;gap:8px;padding:16px;border-top:1px solid var(--border);background:var(--panel)}
+    .input{flex:1;padding:12px 14px;background:#0b1220;border:1px solid var(--border);border-radius:10px;color:var(--text)}
+    .send{padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:white;cursor:pointer}
+    .hint{color:var(--muted);font-size:13px;padding:0 24px}
+  </style>
+  </head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">堂吉词德</div>
+      <nav class="nav">
+        <a class="active" href="#">新对话</a>
+        <a href="#">历史</a>
+        <a href="#">设定</a>
+      </nav>
+    </aside>
+    <main class="main">
+      <div class="header">
+        <div class="title">你好！ Don Quixote</div>
+        <div class="chips">
+          <span class="chip">系统提示词</span>
+          <span class="chip">魔术指令</span>
+        </div>
+      </div>
+      <section id="chat" class="chat">
+        <div class="bubble assistant">勇敢的旅者，欢迎来到堂吉词德的对话厅。</div>
+      </section>
+      <div class="hint">按下输入，或选择快捷指令</div>
+      <div class="composer">
+        <input id="prompt" class="input" placeholder="按下输入，或选择快捷指令" />
+        <button id="send" class="send">发送</button>
+      </div>
+    </main>
+  </div>
+  <script>
+    const chat = document.getElementById('chat');
+    const promptInput = document.getElementById('prompt');
+    const sendBtn = document.getElementById('send');
+    function addBubble(role, text){
+      const div = document.createElement('div');
+      div.className = 'bubble ' + (role==='user'?'user':'assistant');
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+    function addError(text){
+      const div = document.createElement('div');
+      div.className = 'bubble error';
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+    async function send(){
+      const text = promptInput.value.trim() || '你好';
+      addBubble('user', text);
+      sendBtn.disabled = true;
+      try{
+        const res = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
+        const data = await res.json();
+        if(!res.ok){ addError('错误：' + JSON.stringify(data)); }
+        else{ addBubble('assistant', data.reply || ''); }
+      }catch(e){
+        addError('网络错误：' + String(e));
+      }finally{
+        sendBtn.disabled = false;
+        promptInput.value = '';
+        promptInput.focus();
+      }
+    }
+    sendBtn.addEventListener('click', send);
+    promptInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ send(); } });
+  </script>
+</body>
+</html>
