@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: don-quixote-ark-web
+    runtime: python
+    autoDeploy: true
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -b 0.0.0.0:$PORT app:app
+    envVars:
+      - key: ARK_API_KEY
+        sync: false
+      - key: ARK_MODEL_ID
+        value: ep-20251119225317-xwjk4
+      - key: ARK_BASE_URL
+        value: https://ark.cn-beijing.volces.com/api/v3
